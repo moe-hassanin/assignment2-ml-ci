@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-test-package:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Generate training and test data
+        run: python data/generate_data.py
+
+      - name: Train model
+        run: >
+          python -m app.train
+          --train data/train_A.csv
+          --model artifacts/model_A.joblib
+          --metrics artifacts/model_A_train_metrics.json
+          --version A
+
+      - name: Evaluate model
+        run: |
+          python -m app.predict \
+            --model artifacts/model_A.joblib \
+            --data data/test_A.csv \
+            --metrics artifacts/model_A_test_A.json
+          echo "### Evaluation metrics (test_A)" >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"
+          cat artifacts/model_A_test_A.json >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Run automated tests (pytest)
+        run: python -m pytest -v --junitxml=test-results.xml
+
+      - name: Package application and model
+        run: |
+          mkdir -p dist/ml-app
+          cp -r app artifacts requirements.txt README.md dist/ml-app/
+          mkdir -p dist/ml-app/data && cp data/generate_data.py dist/ml-app/data/
+          cp test-results.xml dist/ml-app/
+          find dist/ml-app -name '__pycache__' -prune -exec rm -rf {} +
+          tar -czf dist/ml-app-${{ github.sha }}.tar.gz -C dist ml-app
+          ls -R dist/ml-app
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ml-app-package
+          path: dist/ml-app-${{ github.sha }}.tar.gz
+          if-no-files-found: error
