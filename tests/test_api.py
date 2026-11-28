@@ -39,7 +39,7 @@ def test_health_without_model(client_without_model):
     assert response.json()["model_loaded"] is False
 
 
-@pytest.mark.parametrize("x1, x2, expected", [(2.0, 2.0, 0), (-2.0, -2.0, 0)])
+@pytest.mark.parametrize("x1, x2, expected", [(2.0, 2.0, 1), (-2.0, -2.0, 0)])
 def test_predict_returns_expected_label(client, x1, x2, expected):
     # The data rule is label = (x1 + x2 > 0), so clear-cut points have a known answer.
     response = client.post("/predict", json={"x1": x1, "x2": x2})
