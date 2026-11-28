@@ -1,6 +1,6 @@
 # Assignment 2 – Continuous Integration for a Machine Learning Application
 
-**Repository:** https://github.com/nasriime/assignment2-ml-ci
+**Repository:** https://github.com/moe-hassanin/assignment2-ml-ci
 
 ## 1. Repository and application
 
